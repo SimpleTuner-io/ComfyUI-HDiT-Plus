@@ -1,0 +1,5 @@
+-r requirements.txt
+nvidia-cutlass-dsl[cu13]>=4.8,<4.9
+apache-tvm-ffi>=0.1.14,<0.2
+ninja>=1.11
+triton>=3.6,<4

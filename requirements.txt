@@ -1,0 +1,6 @@
+comfyui-cute-attention @ git+https://github.com/SimpleTuner-io/ComfyUI-CuTe-Attention.git@3c77acd5ffd44b7eaf4d80239b3e5939dbd6b1ab
+comfy-kitchen
+transformers>=4.50.3
+sentencepiece
+huggingface-hub
+safetensors

@@ -1,0 +1,55 @@
+{
+  "1": {
+    "class_type": "HDiTPlusTextEncoderLoader",
+    "inputs": {
+      "siglip": "Hugging Face / fancyfeast/so400m-long",
+      "umt5": "Hugging Face / google/umt5-base"
+    }
+  },
+  "2": {
+    "class_type": "HDiTPlusLoader",
+    "inputs": {"checkpoint": "Hugging Face / SimpleTuner/hdit-plus-512px-moe-10e", "dtype": "auto"}
+  },
+  "3": {
+    "class_type": "HDiTPlusTextEncode",
+    "inputs": {
+      "model": ["2", 0], "encoders": ["1", 0],
+      "text": "A photograph of a bright red ceramic teapot on a wooden kitchen table, soft daylight from a window, white wall, close up."
+    }
+  },
+  "4": {
+    "class_type": "HDiTPlusSampler",
+    "inputs": {
+      "model": ["2", 0], "positive": ["3", 0],
+      "width": 512, "height": 512, "seed": 42, "steps": 30,
+      "cfg": 4.0, "shift": 3.0, "batch_size": 1, "coarse_loops": 0
+    }
+  },
+  "5": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["4", 0], "filename_prefix": "HDiTPlus_generate"}
+  },
+  "6": {
+    "class_type": "HDiTPlusLoader",
+    "inputs": {"checkpoint": "Hugging Face / SimpleTuner/hdit-plus-512px-edit-moe-10e", "dtype": "auto"}
+  },
+  "7": {
+    "class_type": "HDiTPlusTextEncode",
+    "inputs": {
+      "model": ["6", 0], "encoders": ["1", 0],
+      "text": "An oil painting of a bright red ceramic teapot on a wooden kitchen table, soft daylight from a window, white wall, impressionist brushstrokes."
+    }
+  },
+  "8": {
+    "class_type": "HDiTPlusSampler",
+    "inputs": {
+      "model": ["6", 0], "positive": ["7", 0], "reference": ["4", 0],
+      "width": 512, "height": 512, "seed": 123, "steps": 30,
+      "cfg": 3.0, "shift": 3.0, "batch_size": 1, "coarse_loops": 0
+    }
+  },
+  "9": {
+    "class_type": "SaveImage",
+    "inputs": {"images": ["8", 0], "filename_prefix": "HDiTPlus_edit"}
+  }
+}
