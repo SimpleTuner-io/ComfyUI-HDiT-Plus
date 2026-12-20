@@ -32,6 +32,8 @@ Open [Generate and edit](workflows/generate-and-edit.json) in ComfyUI. It genera
 
 Start with 512 × 512, 30 steps, shift 3 and CFG 4 for generation or 3 for editing. Leave `coarse_loops` at 0 for the checkpoint default of two passes. Width and height must be multiples of eight for these models. For a batch, supply one reference for all outputs or one per output. The sampler resizes references to the output dimensions.
 
+For live previews, start ComfyUI with `--preview-method auto`. At each step the sampler previews the predicted clean RGB image for the first item in the batch. Use `--preview-method none` to skip preview conversion.
+
 The edit checkpoint is early in training. It can change details or miss precise instructions even when it retains the reference layout. The example uses a caption describing the desired painting. For generation alone, remove the lower edit branch.
 
 ## Reuse weights

@@ -164,6 +164,31 @@ class InferenceTests(unittest.TestCase):
         for call in model.route.call_args_list:
             self.assertIs(call.args[1], pos)
 
+    def test_previews_show_first_guided_clean_prediction_each_step(self):
+        image = torch.ones(2, 3, 1, 2, dtype=torch.bfloat16)
+        positive = torch.zeros_like(image)
+        positive[0, :, 0] = torch.tensor([[-1, 0.25], [0, -0.25], [1, 0]])
+        model = Mock(side_effect=[positive, image * 0, image * 0, image * 0])
+        progress = Mock()
+        result = euler(model, image, [1, 0.5, 0], (), (), 2, None, None, progress, previews=True)
+        updates = progress.update_absolute.call_args_list
+        self.assertEqual([c.args[:2] for c in updates], [(1, 2), (2, 2)])
+        fmt, first, size = updates[0].args[2]
+        self.assertEqual((fmt, size, first.mode, first.size), ("JPEG", 512, "RGB", (2, 1)))
+        self.assertEqual(first.getpixel((0, 0)), (0, 128, 255))
+        self.assertEqual(first.getpixel((1, 0)), (191, 64, 128))
+        self.assertEqual(updates[1].args[2][1].getpixel((0, 0)), (128, 128, 128))
+        torch.testing.assert_close(result, torch.zeros_like(image))
+
+    def test_disabled_previews_skip_conversion_and_report_progress(self):
+        image = torch.zeros(1, 3, 1, 1)
+        progress = Mock()
+        with patch("hdit_plus.sampling.preview_image") as convert:
+            euler(Mock(return_value=image), image, [1, 0.5, 0], (), (), 1, None, None, progress)
+        convert.assert_not_called()
+        updates = progress.update_absolute.call_args_list
+        self.assertEqual([c.args for c in updates], [(1, 2, None), (2, 2, None)])
+
     def test_local_strict_checkpoint(self):
         model = tiny()
         with tempfile.TemporaryDirectory() as temp:

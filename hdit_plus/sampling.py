@@ -5,7 +5,9 @@ import itertools
 import numpy as np
 import torch
 from comfy import model_management as mm
+from comfy.cli_args import LatentPreviewMethod, args
 from comfy.utils import ProgressBar, common_upscale
+from PIL import Image
 
 
 def schedule(steps, shift):
@@ -34,7 +36,13 @@ def conditioning(streams, batch, device):
     return tuple(t.to(device).expand(batch, -1, *t.shape[2:]) if t is not None else None for t in streams)
 
 
-def euler(model, image, sigmas, positive, negative, cfg, reference, loops, progress):
+def preview_image(clean):
+    # First image of the batch: [-1, 1] CHW -> uint8 HWC PIL.
+    rgb = ((clean[0].float().clamp(-1, 1) + 1) * 127.5).round().byte()
+    return Image.fromarray(rgb.movedim(0, -1).cpu().numpy())
+
+
+def euler(model, image, sigmas, positive, negative, cfg, reference, loops, progress, previews=False):
     for step, (current, following) in enumerate(itertools.pairwise(sigmas)):
         mm.throw_exception_if_processing_interrupted()
         sigma = torch.full((len(image),), current, device=image.device, dtype=torch.float32)
@@ -47,7 +55,8 @@ def euler(model, image, sigmas, positive, negative, cfg, reference, loops, progr
             clean = torch.lerp(uncond.float(), clean.float(), cfg)
         ratio = following / current
         image = (image.float() * ratio + clean.float() * (1 - ratio)).to(image.dtype)
-        progress.update_absolute(step + 1)
+        preview = ("JPEG", preview_image(clean), 512) if previews else None
+        progress.update_absolute(step + 1, len(sigmas) - 1, preview)
     return image
 
 
@@ -85,6 +94,7 @@ def sample(
         rgb.to(image) if rgb is not None else None,
         coarse_loops or None,
         ProgressBar(steps),
+        args.preview_method != LatentPreviewMethod.NoPreviews,
     )
     if not torch.isfinite(result).all():
         raise FloatingPointError("HDiT+ produced non-finite RGB values. Check the checkpoint and precision.")
